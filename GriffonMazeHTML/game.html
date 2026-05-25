@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Бесконечный Семестр</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  min-height:100vh; display:flex; align-items:center; justify-content:center;
+  background:#111116; font-family:'Nunito','Arial Black',sans-serif;
+}
+
+/* ── Phone frame ─────────────────────────────────────────────── */
+.screen {
+  position:relative; width:402px; height:874px;
+  overflow:hidden; border-radius:48px;
+  box-shadow:0 0 80px rgba(0,0,0,.9),inset 0 0 0 1px rgba(255,255,255,.08);
+}
+.page { position:absolute; inset:0; display:none; }
+.page.active { display:block; }
+
+/* ════ ОБЩИЙ ФОН (меню / победа / поражение / магазин) ══════════ */
+.dark-bg {
+  position:absolute; inset:0;
+  background:radial-gradient(ellipse 75% 65% at 50% 40%,
+    #737378 0%,#555559 40%,#363639 72%,#27272c 100%);
+}
+
+/* ════ МЕНЮ ══════════════════════════════════════════════════════ */
+/* Монеты x=20 y=49 w=110 h=60 */
+.coin-pill {
+  position:absolute; left:20px; top:49px; width:110px; height:60px;
+  background:white; border-radius:30px;
+  display:flex; align-items:center; padding:0 10px; gap:8px;
+  box-shadow:0 3px 10px rgba(0,0,0,.3);
+}
+.coin-count { font-size:22px; font-weight:900; color:#141412; }
+
+/* Шестерёнка x=322 y=49 w=60 h=60 */
+.gear-wrap {
+  position:absolute; left:322px; top:49px; width:60px; height:60px;
+  background:white; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; box-shadow:0 3px 10px rgba(0,0,0,.3);
+  transition:transform .2s;
+}
+.gear-wrap:hover { transform:rotate(40deg); }
+
+/* а1.png — логотип двери: занимает то же место что и .door-wrap */
+.menu-logo {
+  position:absolute; left:88px; top:128px; width:238px; height:auto;
+  filter:drop-shadow(2px 6px 14px rgba(0,0,0,.4));
+}
+
+.game-title-img {
+  position:absolute; left:30px; top:456px; width:342px; height:auto;
+  mix-blend-mode:screen;
+  filter:drop-shadow(0 2px 8px rgba(0,0,0,.6));
+}
+
+/* НАЧАТЬ */
+.btn-start-wrap {
+  position:absolute; left:85px; top:603px; width:238px; height:95px;
+  background:#fff; border-radius:50px;
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; box-shadow:0 6px 22px rgba(0,0,0,.32);
+  transition:transform .1s,box-shadow .1s;
+}
+.btn-start-wrap:hover { transform:translateY(-2px); box-shadow:0 10px 28px rgba(0,0,0,.4); }
+.btn-start-wrap:active { transform:scale(.97); }
+.btn-start {
+  width:228px; height:85px;
+  background:linear-gradient(180deg,#7ed436,#5bb820); border-radius:46px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:46px; font-weight:900; color:#141412; letter-spacing:2px; user-select:none;
+}
+
+/* Магазин */
+.btn-shop-img {
+  position:absolute; left:28px; top:749px; width:346px; height:auto;
+  cursor:pointer; user-select:none;
+  transition:filter .12s, transform .1s;
+  filter:drop-shadow(0 4px 12px rgba(0,0,0,.35));
+}
+.btn-shop-img:hover  { filter:drop-shadow(0 4px 12px rgba(0,0,0,.35)) brightness(1.1); }
+.btn-shop-img:active { transform:scale(.97); }
+
+/* Пауза — модал */
+#modal-pause {
+  position:absolute; inset:0; z-index:300; display:none;
+  align-items:center; justify-content:center;
+  background:rgba(208,210,212,0.92);
+}
+#modal-pause.open { display:flex; }
+.pause-continue-btn {
+  width:290px; height:76px; border-radius:42px;
+  border:2.5px solid #141412;
+  background:linear-gradient(180deg,#f2f2f2 0%,#d4d4d4 100%);
+  font-family:inherit; font-size:26px; font-weight:900; color:#141412;
+  letter-spacing:1px; cursor:pointer;
+  box-shadow:0 4px 16px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.8);
+  transition:filter .1s, transform .1s;
+}
+.pause-continue-btn:hover  { filter:brightness(1.06); transform:translateY(-2px); }
+.pause-continue-btn:active { transform:scale(.97); }
+
+/* Декорации */
+.bug { position:absolute; opacity:.7; }
+
+/* Звёзды-враги с вращением */
+.star-enemy {
+  position:absolute;
+  transform-origin:center center;
+}
+.star-enemy.spin-cw  { animation:starSpinCW  6s linear infinite; }
+.star-enemy.spin-ccw { animation:starSpinCCW 8s linear infinite; }
+@keyframes starSpinCW  { from{transform:rotate(0deg)}   to{transform:rotate(360deg)} }
+@keyframes starSpinCCW { from{transform:rotate(0deg)}   to{transform:rotate(-360deg)} }
+
+/* ════ ИГРА ══════════════════════════════════════════════════════ */
+.game-bg { position:absolute; inset:0; background:#1a1a20; }
+.top-bar { position:absolute; left:-8px; top:0; width:418px; height:97px; background:#0d0d10; }
+.bunting { position:absolute; top:2px; left:0; width:402px; height:60px; pointer-events:none; }
+.ctrl-btn {
+  position:absolute; top:81px; width:49px; height:49px;
+  background:white; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.4); transition:transform .12s;
+}
+.ctrl-btn:hover { transform:scale(1.08); }
+.ctrl-btn-pause { left:21px; }
+.ctrl-btn-home  { left:332px; }
+.maze-container {
+  position:absolute; left:21px; top:136px; width:360px; height:682px;
+  background:#3a2e1e; border-radius:20px; overflow:hidden;
+  box-shadow:inset 0 2px 12px rgba(0,0,0,.25),0 0 0 2px rgba(0,0,0,.35);
+}
+#mazeCanvas { position:absolute; left:21px; top:21px; }
+.maze-player {
+  position:absolute; width:18px; height:18px; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#7ed436,#3a8a00);
+  box-shadow:0 0 10px rgba(107,191,41,.9);
+  transition:left .08s,top .08s; z-index:10;
+}
+.maze-exit {
+  position:absolute; width:18px; height:18px; border-radius:4px;
+  background:radial-gradient(circle at 35% 30%,#ffe566,#f5a800);
+  box-shadow:0 0 12px rgba(255,200,0,.9);
+  animation:pulse 1.2s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.25)} }
+
+/* ════ WIN / LOSE КАРТОЧКИ ═══════════════════════════════════════ */
+.result-card {
+  position:absolute; left:16px; top:119px; width:370px; height:636px;
+  border-radius:30px; box-shadow:0 12px 40px rgba(0,0,0,.45); overflow:hidden;
+}
+.win-card {
+  background:radial-gradient(ellipse 80% 75% at 50% 45%,
+    rgb(253,248,182) 0%,rgba(220,214,155,.6) 55%,rgba(190,183,120,0) 100%),
+    linear-gradient(160deg,#e8e2c0,#cfc99e);
+}
+.lose-card {
+  background:radial-gradient(ellipse 80% 75% at 50% 45%,
+    rgb(158,49,42) 0%,rgba(100,25,22,.7) 55%,rgba(56,13,11,0) 100%),
+    linear-gradient(160deg,#6a1f1c,#3d1110);
+}
+.result-title {
+  position:absolute; left:50%; top:53px; transform:translateX(-50%);
+  white-space:nowrap; font-size:52px; font-weight:900; letter-spacing:2px;
+}
+.win-title-txt  { color:rgb(112,255,0); -webkit-text-stroke:2px #1a4a00; text-shadow:0 3px 12px rgba(80,200,0,.4); }
+.lose-title-txt { color:#fff; -webkit-text-stroke:2px #500; text-shadow:0 3px 12px rgba(0,0,0,.5); font-size:48px; }
+.result-subtitle {
+  position:absolute; left:50%; top:108px; transform:translateX(-50%);
+  white-space:nowrap; font-size:20px; font-weight:700;
+}
+.result-coin-pill {
+  position:absolute; width:64px; height:33px; left:153px; top:133px;
+  background:white; border-radius:17px;
+  display:flex; align-items:center; justify-content:center; gap:4px;
+  box-shadow:0 2px 6px rgba(0,0,0,.2); font-size:14px; font-weight:900; color:#141412;
+}
+.result-bird-img {
+  position:absolute; left:85px; top:190px; width:195px; height:auto;
+  filter:drop-shadow(0 4px 12px rgba(0,0,0,.25));
+}
+.win-bird  { animation:birdBob 2s ease-in-out infinite; }
+.lose-bird { transform:rotate(90deg) scaleX(-1); filter:drop-shadow(0 4px 12px rgba(0,0,0,.4)) grayscale(15%); }
+@keyframes birdBob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+.result-btn1 {
+  position:absolute; left:101px; top:561px; width:200px; height:75px;
+  border-radius:50px; display:flex; align-items:center; justify-content:center;
+  font-size:28px; font-weight:900; color:#141412;
+  cursor:pointer; user-select:none; box-shadow:0 4px 14px rgba(0,0,0,.3);
+  transition:transform .1s,filter .1s;
+}
+.result-btn1:hover { transform:translateY(-2px); filter:brightness(1.1); }
+.result-btn2 {
+  position:absolute; left:124px; top:647px; width:155px; height:55px;
+  border-radius:59px; display:flex; align-items:center; justify-content:center;
+  font-size:18px; font-weight:900; color:#141412;
+  cursor:pointer; user-select:none; box-shadow:0 3px 10px rgba(0,0,0,.25);
+  transition:filter .1s;
+}
+.result-btn2:hover { filter:brightness(1.1); }
+.deco-star { position:absolute; pointer-events:none; }
+
+/* ════ МАГАЗИН ═══════════════════════════════════════════════════ */
+#page-shop .bunting { position:absolute; }
+
+.shop-card {
+  position:absolute; left:20px; width:362px;
+  background:#9a8690; border-radius:22px;
+  display:flex; padding:16px; gap:12px;
+  box-shadow:0 6px 20px rgba(0,0,0,.35);
+}
+.shop-card-1 { top:100px; height:255px; }
+.shop-card-2 { top:368px; height:260px; }
+
+.shop-left { display:flex; flex-direction:column; gap:10px; flex:1; }
+.shop-info-box {
+  background:white; border-radius:14px; padding:12px; flex:1;
+  display:flex; flex-direction:column; gap:6px;
+}
+.shop-card-title { font-size:18px; font-weight:900; color:#141412; letter-spacing:.5px; }
+.shop-card-desc  { font-size:11px; font-weight:700; color:#555; }
+.shop-stat-box {
+  border-radius:10px; padding:8px 10px; margin-top:4px;
+  font-size:12px; font-weight:700; line-height:1.4;
+  display:flex; align-items:center; gap:6px;
+}
+.shop-stat-locked { background:#b83030; color:white; }
+.shop-stat-level  { background:#f0f0f0; color:#141412; }
+.shop-stat-arrow  { font-size:16px; margin:0 4px; }
+.shop-btn {
+  width:140px; height:46px; border-radius:26px; border:none;
+  font-family:inherit; font-size:18px; font-weight:900; color:#141412;
+  cursor:pointer; letter-spacing:.5px;
+  transition:filter .12s,transform .1s;
+}
+.shop-btn:hover  { filter:brightness(1.1); transform:translateY(-1px); }
+.shop-btn:active { transform:scale(.97); }
+.shop-btn-blue  { background:linear-gradient(180deg,#5bbfdf,#3da0c4); }
+.shop-btn-green { background:linear-gradient(180deg,#7ed436,#5bb820); }
+
+.shop-right {
+  width:145px; display:flex; align-items:flex-end; justify-content:center;
+  padding-bottom:4px;
+}
+.shop-right img { width:130px; height:auto; filter:drop-shadow(0 4px 10px rgba(0,0,0,.3)); }
+
+/* Кнопка ГЛАВНОЕ МЕНЮ в магазине */
+.shop-back-btn {
+  position:absolute; left:50%; transform:translateX(-50%);
+  top:644px; width:210px; height:65px;
+  background:#f5f0b8; border-radius:36px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:20px; font-weight:900; color:#141412; line-height:1.2;
+  cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,.25);
+  text-align:center;
+  transition:filter .1s,transform .1s;
+}
+.shop-back-btn:hover  { filter:brightness(1.06); transform:translateX(-50%) translateY(-2px); }
+.shop-back-btn:active { transform:translateX(-50%) scale(.97); }
+
+/* Жуки в магазине (справа) */
+.shop-bugs { position:absolute; right:8px; top:200px; display:flex; flex-direction:column; gap:30px; }
+
+/* ════ МОДАЛ: НАСТРОЙКИ ══════════════════════════════════════════ */
+#modal-settings {
+  position:absolute; inset:0;
+  background:rgba(200,198,200,.82);
+  backdrop-filter:blur(2px);
+  z-index:200; display:none;
+  align-items:center; justify-content:center;
+}
+#modal-settings.open { display:flex; }
+
+.settings-card {
+  width:370px; background:#9a8690; border-radius:28px;
+  padding:22px 24px 26px;
+  position:relative;
+  box-shadow:0 10px 32px rgba(0,0,0,.4);
+}
+.settings-close {
+  position:absolute; top:14px; right:14px;
+  width:34px; height:34px; border-radius:50%;
+  border:2px solid #141412; background:transparent;
+  font-size:16px; font-weight:900; color:#141412;
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+  transition:background .12s;
+}
+.settings-close:hover { background:rgba(0,0,0,.15); }
+
+.settings-row { display:flex; gap:20px; margin-top:10px; }
+
+.settings-pill {
+  flex:1; background:white; border-radius:20px;
+  display:flex; padding:6px;gap:4px;
+  box-shadow:inset 0 1px 4px rgba(0,0,0,.12);
+}
+.settings-toggle {
+  flex:1; height:56px; border-radius:15px; border:none;
+  background:transparent; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  transition:background .15s;
+}
+.settings-toggle.active { background:#e8e8e8; }
+.settings-toggle:hover:not(.active) { background:rgba(0,0,0,.05); }
+.settings-toggle svg { width:28px; height:28px; }
+</style>
+</head>
+<body>
+<div class="screen">
+
+  <!-- ════════════ ГЛАВНОЕ МЕНЮ ════════════ -->
+  <div class="page active" id="page-menu">
+    <div class="dark-bg"></div>
+
+    <!-- Звёзды (вращаются) -->
+    <img src="enemy.png" class="star-enemy spin-cw"
+         style="left:220px;top:22px;width:188px;
+                filter:drop-shadow(0 0 8px rgba(200,56,0,.5));">
+    <img src="enemy.png" class="star-enemy spin-ccw"
+         style="left:-58px;top:408px;width:172px;
+                filter:drop-shadow(0 0 8px rgba(200,56,0,.4));">
+
+    <!-- Жуки -->
+    <svg class="bug" style="left:84px;top:120px;width:26px;height:26px" viewBox="0 0 29 27"><ellipse cx="14.5" cy="15" rx="8" ry="11" fill="#141414"/><ellipse cx="14.5" cy="9" rx="6" ry="5" fill="#141414"/><line x1="8" y1="12" x2="2" y2="8" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="8" y1="16" x2="1" y2="16" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="8" y1="20" x2="2" y2="24" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="21" y1="12" x2="27" y2="8" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="21" y1="16" x2="28" y2="16" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="21" y1="20" x2="27" y2="24" stroke="#141414" stroke-width="2" stroke-linecap="round"/></svg>
+    <svg class="bug" style="left:7px;top:210px;width:22px;height:22px;transform:rotate(-10deg)" viewBox="0 0 29 27"><ellipse cx="14.5" cy="15" rx="8" ry="11" fill="#141414"/><ellipse cx="14.5" cy="9" rx="6" ry="5" fill="#141414"/><line x1="8" y1="12" x2="2" y2="8" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="8" y1="16" x2="1" y2="16" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="8" y1="20" x2="2" y2="24" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="21" y1="12" x2="27" y2="8" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="21" y1="16" x2="28" y2="16" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="21" y1="20" x2="27" y2="24" stroke="#141414" stroke-width="2" stroke-linecap="round"/></svg>
+    <svg class="bug" style="left:50px;top:164px;width:20px;height:20px;transform:rotate(15deg)" viewBox="0 0 29 27"><ellipse cx="14.5" cy="15" rx="8" ry="11" fill="#141414"/><ellipse cx="14.5" cy="9" rx="6" ry="5" fill="#141414"/><line x1="8" y1="12" x2="2" y2="8" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="8" y1="16" x2="1" y2="16" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="8" y1="20" x2="2" y2="24" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="21" y1="12" x2="27" y2="8" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="21" y1="16" x2="28" y2="16" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="21" y1="20" x2="27" y2="24" stroke="#141414" stroke-width="2" stroke-linecap="round"/></svg>
+    <svg class="bug" style="left:358px;top:606px;width:22px;height:22px;transform:rotate(30deg)" viewBox="0 0 29 27"><ellipse cx="14.5" cy="15" rx="8" ry="11" fill="#141414"/><ellipse cx="14.5" cy="9" rx="6" ry="5" fill="#141414"/><line x1="8" y1="12" x2="2" y2="8" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="8" y1="16" x2="1" y2="16" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="8" y1="20" x2="2" y2="24" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="21" y1="12" x2="27" y2="8" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="21" y1="16" x2="28" y2="16" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="21" y1="20" x2="27" y2="24" stroke="#141414" stroke-width="2" stroke-linecap="round"/></svg>
+    <svg class="bug" style="left:297px;top:704px;width:21px;height:21px;transform:rotate(-20deg)" viewBox="0 0 29 27"><ellipse cx="14.5" cy="15" rx="8" ry="11" fill="#141414"/><ellipse cx="14.5" cy="9" rx="6" ry="5" fill="#141414"/><line x1="8" y1="12" x2="2" y2="8" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="8" y1="16" x2="1" y2="16" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="8" y1="20" x2="2" y2="24" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="21" y1="12" x2="27" y2="8" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="21" y1="16" x2="28" y2="16" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="21" y1="20" x2="27" y2="24" stroke="#141414" stroke-width="2" stroke-linecap="round"/></svg>
+
+    <!-- Монеты -->
+    <div class="coin-pill">
+      <img src="coin.png" style="width:36px;height:36px;flex-shrink:0;">
+      <span class="coin-count">30</span>
+    </div>
+
+    <!-- Шестерёнка → настройки -->
+    <div class="gear-wrap" onclick="openModal('settings')">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#555"
+           stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </div>
+
+    <!-- а1.png — заменяет блок двери -->
+    <img src="а1.png" class="menu-logo">
+
+    <!-- PNG-заголовок -->
+    <img src="БЕСКОНЕЧНЫЙ СЕМЕСТР.png" class="game-title-img">
+
+    <!-- 3-я звезда: между заголовком (y≈456) и НАЧАТЬ (y=603) -->
+    <img src="enemy.png" class="star-enemy spin-cw"
+         style="left:298px;top:516px;width:110px;
+                filter:drop-shadow(0 0 6px rgba(200,56,0,.5));">
+
+    <div class="btn-start-wrap" onclick="show('game')">
+      <div class="btn-start">НАЧАТЬ</div>
+    </div>
+
+    <!-- v1.png — кнопка магазина -->
+    <img src="v1.png" class="btn-shop-img" onclick="show('shop')">
+  </div>
+
+  <!-- ════════════ ИГРА ════════════ -->
+  <div class="page" id="page-game">
+    <div class="game-bg"></div>
+    <div class="top-bar"></div>
+    <svg class="bunting" viewBox="0 0 402 60">
+      <path d="M0,12 Q100,50 201,16 Q302,50 402,12" fill="none" stroke="#555" stroke-width="1.5"/>
+      <polygon points="40,35 28,8 52,8"    fill="#e03030"/><polygon points="80,44 68,15 92,15"  fill="#f5a800"/>
+      <polygon points="120,47 108,18 132,18" fill="#4a90d9"/><polygon points="160,44 148,15 172,15" fill="#6bbf29"/>
+      <polygon points="200,38 188,10 212,10" fill="#c840d0"/><polygon points="240,44 228,15 252,15" fill="#e03030"/>
+      <polygon points="280,47 268,18 292,18" fill="#f5a800"/><polygon points="320,44 308,15 332,15" fill="#4a90d9"/>
+      <polygon points="362,36 350,8 374,8"   fill="#6bbf29"/>
+    </svg>
+    <div class="ctrl-btn ctrl-btn-pause" onclick="openModal('pause')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="#333">
+        <rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>
+      </svg>
+    </div>
+
+    <!-- Модал паузы (внутри page-game) -->
+    <div id="modal-pause">
+      <button class="pause-continue-btn" onclick="closeModal('pause')">ПРОДОЛЖИТЬ ▷</button>
+    </div>
+    <div class="ctrl-btn ctrl-btn-home" onclick="show('menu')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#333"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/>
+        <polyline points="9 21 9 12 15 12 15 21"/>
+      </svg>
+    </div>
+    <div class="maze-container">
+      <canvas id="mazeCanvas"></canvas>
+      <div class="maze-player" id="player"></div>
+      <div class="maze-exit"   id="exitCell"></div>
+    </div>
+    <div style="position:absolute;bottom:6px;left:50%;transform:translateX(-50%);
+                display:flex;flex-direction:column;align-items:center;gap:4px;z-index:20">
+      <button onclick="movePlayer(0,-1)" style="width:46px;height:46px;border-radius:10px;border:none;background:rgba(255,255,255,.2);color:white;font-size:22px;cursor:pointer">▲</button>
+      <div style="display:flex;gap:4px">
+        <button onclick="movePlayer(-1,0)" style="width:46px;height:46px;border-radius:10px;border:none;background:rgba(255,255,255,.2);color:white;font-size:22px;cursor:pointer">◀</button>
+        <button onclick="movePlayer(0,1)"  style="width:46px;height:46px;border-radius:10px;border:none;background:rgba(255,255,255,.2);color:white;font-size:22px;cursor:pointer">▼</button>
+        <button onclick="movePlayer(1,0)"  style="width:46px;height:46px;border-radius:10px;border:none;background:rgba(255,255,255,.2);color:white;font-size:22px;cursor:pointer">▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════ ПОБЕДА ════════════ -->
+  <div class="page" id="page-win">
+    <div class="dark-bg"></div>
+    <img src="enemy.png" class="deco-star" style="left:242px;top:32px;width:138px;opacity:.42;transform:rotate(-10deg);">
+    <img src="enemy.png" class="deco-star" style="left:-46px;top:406px;width:128px;opacity:.32;transform:rotate(15deg);">
+    <div class="result-card win-card">
+      <div class="result-title win-title-txt">ПОБЕДА</div>
+      <div class="result-subtitle" style="color:rgb(20,20,18)">ТЫ СДАЛ ;)</div>
+      <div class="result-coin-pill">
+        <img src="coin.png" style="width:18px;height:18px;flex-shrink:0;"><span>+5</span>
+      </div>
+      <img src="griffon_idle.png" class="result-bird-img win-bird">
+    </div>
+    <div class="result-btn1" style="background:rgb(107,191,41);" onclick="show('game')">ДАЛЕЕ</div>
+    <div class="result-btn2" style="background:rgb(107,191,41);" onclick="show('game')">ЕЩЁ РАЗ</div>
+  </div>
+
+  <!-- ════════════ ПОРАЖЕНИЕ ════════════ -->
+  <div class="page" id="page-lose">
+    <div class="dark-bg"></div>
+    <img src="enemy.png" class="deco-star" style="left:242px;top:32px;width:138px;opacity:.42;transform:rotate(-10deg);">
+    <img src="enemy.png" class="deco-star" style="left:-46px;top:406px;width:128px;opacity:.32;transform:rotate(15deg);">
+    <div class="result-card lose-card">
+      <div class="result-title lose-title-txt">ПОРАЖЕНИЕ</div>
+      <div class="result-subtitle" style="color:#fff">ТЫ НЕ СДАЛ :(</div>
+      <div class="result-coin-pill" style="left:155px;top:136px;">
+        <img src="coin.png" style="width:18px;height:18px;flex-shrink:0;"><span>-2</span>
+      </div>
+      <img src="griffon_idle.png" class="result-bird-img lose-bird">
+    </div>
+    <div class="result-btn1" style="background:rgb(233,142,49);top:557px;" onclick="show('game')">ПЕРЕСДАЧА</div>
+    <div class="result-btn2" style="background:rgb(233,142,49);top:648px;font-size:15px;" onclick="show('menu')">ГЛАВНОЕ МЕНЮ</div>
+  </div>
+
+  <!-- ════════════ МАГАЗИН ════════════ -->
+  <div class="page" id="page-shop">
+    <div class="dark-bg"></div>
+
+    <!-- Гирлянды -->
+    <svg class="bunting" viewBox="0 0 402 60">
+      <path d="M0,12 Q100,50 201,16 Q302,50 402,12" fill="none" stroke="#555" stroke-width="1.5"/>
+      <polygon points="40,35 28,8 52,8"    fill="#e03030"/><polygon points="80,44 68,15 92,15"  fill="#f5a800"/>
+      <polygon points="120,47 108,18 132,18" fill="#4a90d9"/><polygon points="160,44 148,15 172,15" fill="#6bbf29"/>
+      <polygon points="200,38 188,10 212,10" fill="#c840d0"/><polygon points="240,44 228,15 252,15" fill="#e03030"/>
+      <polygon points="280,47 268,18 292,18" fill="#f5a800"/><polygon points="320,44 308,15 332,15" fill="#4a90d9"/>
+      <polygon points="362,36 350,8 374,8"   fill="#6bbf29"/>
+    </svg>
+
+    <!-- Жуки справа -->
+    <div class="shop-bugs">
+      <svg style="width:20px;height:20px;transform:rotate(15deg);opacity:.6" viewBox="0 0 29 27"><ellipse cx="14.5" cy="15" rx="8" ry="11" fill="#141414"/><ellipse cx="14.5" cy="9" rx="6" ry="5" fill="#141414"/><line x1="8" y1="12" x2="2" y2="8" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="8" y1="16" x2="1" y2="16" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="8" y1="20" x2="2" y2="24" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="21" y1="12" x2="27" y2="8" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="21" y1="16" x2="28" y2="16" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="21" y1="20" x2="27" y2="24" stroke="#141414" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg style="width:18px;height:18px;transform:rotate(-10deg);opacity:.6" viewBox="0 0 29 27"><ellipse cx="14.5" cy="15" rx="8" ry="11" fill="#141414"/><ellipse cx="14.5" cy="9" rx="6" ry="5" fill="#141414"/><line x1="8" y1="12" x2="2" y2="8" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="8" y1="16" x2="1" y2="16" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="8" y1="20" x2="2" y2="24" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="21" y1="12" x2="27" y2="8" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="21" y1="16" x2="28" y2="16" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="21" y1="20" x2="27" y2="24" stroke="#141414" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg style="width:22px;height:22px;transform:rotate(30deg);opacity:.6" viewBox="0 0 29 27"><ellipse cx="14.5" cy="15" rx="8" ry="11" fill="#141414"/><ellipse cx="14.5" cy="9" rx="6" ry="5" fill="#141414"/><line x1="8" y1="12" x2="2" y2="8" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="8" y1="16" x2="1" y2="16" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="8" y1="20" x2="2" y2="24" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="21" y1="12" x2="27" y2="8" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="21" y1="16" x2="28" y2="16" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="21" y1="20" x2="27" y2="24" stroke="#141414" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg style="width:19px;height:19px;transform:rotate(-25deg);opacity:.6" viewBox="0 0 29 27"><ellipse cx="14.5" cy="15" rx="8" ry="11" fill="#141414"/><ellipse cx="14.5" cy="9" rx="6" ry="5" fill="#141414"/><line x1="8" y1="12" x2="2" y2="8" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="8" y1="16" x2="1" y2="16" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="8" y1="20" x2="2" y2="24" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="21" y1="12" x2="27" y2="8" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="21" y1="16" x2="28" y2="16" stroke="#141414" stroke-width="2" stroke-linecap="round"/><line x1="21" y1="20" x2="27" y2="24" stroke="#141414" stroke-width="2" stroke-linecap="round"/></svg>
+    </div>
+
+    <!-- Карточка 1: СКОРОСТЬ -->
+    <div class="shop-card shop-card-1">
+      <div class="shop-left">
+        <div class="shop-info-box">
+          <div class="shop-card-title">СКОРОСТЬ</div>
+          <div class="shop-card-desc">враги тебя не догонят</div>
+          <div class="shop-stat-box shop-stat-locked">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            <span>1 LVL<br>(в 1.5 раза быстрее)</span>
+          </div>
+        </div>
+        <button class="shop-btn shop-btn-blue">КУПИТЬ</button>
+      </div>
+      <div class="shop-right">
+        <img src="griffon_idle.png">
+      </div>
+    </div>
+
+    <!-- Карточка 2: НЕВИДИМОСТЬ -->
+    <div class="shop-card shop-card-2">
+      <div class="shop-left">
+        <div class="shop-info-box">
+          <div class="shop-card-title">НЕВИДИМОСТЬ</div>
+          <div class="shop-card-desc">враги тебя не заметят</div>
+          <div class="shop-stat-box shop-stat-level">
+            <span style="font-weight:900">1 LVL<br><small style="font-weight:700">(10 сек)</small></span>
+            <span class="shop-stat-arrow">→</span>
+            <span style="font-weight:900">2 LVL<br><small style="font-weight:700">(15 сек)</small></span>
+          </div>
+        </div>
+        <button class="shop-btn shop-btn-green">УЛУЧШИТЬ</button>
+      </div>
+      <div class="shop-right">
+        <img src="griffon_idle.png" style="filter:drop-shadow(0 4px 10px rgba(0,0,0,.3)) opacity(.85);">
+      </div>
+    </div>
+
+    <!-- Кнопка назад -->
+    <div class="shop-back-btn" onclick="show('menu')">ГЛАВНОЕ<br>МЕНЮ</div>
+  </div>
+
+  <!-- ════════════ МОДАЛ: НАСТРОЙКИ ════════════ -->
+  <div id="modal-settings" onclick="handleModalClick(event)">
+    <div class="settings-card" id="settings-card">
+      <button class="settings-close" onclick="closeModal('settings')">✕</button>
+      <div class="settings-row">
+        <!-- Звук -->
+        <div class="settings-pill">
+          <button class="settings-toggle active" id="btn-sound-on" onclick="setSound(true)" title="Звук вкл">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            </svg>
+          </button>
+          <button class="settings-toggle" id="btn-sound-off" onclick="setSound(false)" title="Звук выкл">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
+            </svg>
+          </button>
+        </div>
+        <!-- Уведомления -->
+        <div class="settings-pill">
+          <button class="settings-toggle active" id="btn-notif-on" onclick="setNotif(true)" title="Уведомления вкл">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            </svg>
+          </button>
+          <button class="settings-toggle" id="btn-notif-off" onclick="setNotif(false)" title="Уведомления выкл">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+              <path d="M18.63 13A17.89 17.89 0 0 1 18 8"/>
+              <path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"/>
+              <path d="M18 8a6 6 0 0 0-9.33-5"/>
+              <line x1="1" y1="1" x2="23" y2="23"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- .screen -->
+
+<script>
+/* ── Навигация ──────────────────────────────────────────────── */
+function show(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if (name === 'game') initMaze();
+}
+
+/* ── Модалы ─────────────────────────────────────────────────── */
+function openModal(id) {
+  document.getElementById('modal-' + id).classList.add('open');
+}
+function closeModal(id) {
+  document.getElementById('modal-' + id).classList.remove('open');
+}
+function handleModalClick(e) {
+  if (e.target === document.getElementById('modal-settings'))
+    closeModal('settings');
+}
+
+/* ── Настройки ──────────────────────────────────────────────── */
+let soundOn = true, notifOn = true;
+
+function setSound(on) {
+  soundOn = on;
+  document.getElementById('btn-sound-on').classList.toggle('active',  on);
+  document.getElementById('btn-sound-off').classList.toggle('active', !on);
+}
+function setNotif(on) {
+  notifOn = on;
+  document.getElementById('btn-notif-on').classList.toggle('active',  on);
+  document.getElementById('btn-notif-off').classList.toggle('active', !on);
+}
+
+/* ── Лабиринт ───────────────────────────────────────────────── */
+const MAZE_COLS = 8, MAZE_ROWS = 13;
+const GRID_W = 2*MAZE_COLS+1, GRID_H = 2*MAZE_ROWS+1;
+const CANVAS_W = 318, CANVAS_H = 620;
+const BW = Math.floor(CANVAS_W/GRID_W), BH = Math.floor(CANVAS_H/GRID_H);
+const OX = Math.floor((CANVAS_W - GRID_W*BW)/2);
+const OY = Math.floor((CANVAS_H - GRID_H*BH)/2);
+const PSIZE = 18, CL = 21, CT = 21;
+let mazeGrid=[], playerCX=0, playerCY=0;
+const wallImg = new Image(); wallImg.src = 'wall.png';
+
+function initMaze() {
+  mazeGrid = Array.from({length:GRID_H}, ()=>new Array(GRID_W).fill(0));
+  carveMaze(0,0); playerCX=0; playerCY=0;
+  const c=document.getElementById('mazeCanvas');
+  c.width=CANVAS_W; c.height=CANVAS_H;
+  if(wallImg.complete) drawMaze(); else wallImg.onload=drawMaze;
+  positionPlayer(); positionExit();
+}
+function carveMaze(cx,cy){
+  mazeGrid[2*cy+1][2*cx+1]=1;
+  shuffle([{dc:0,dr:-1},{dc:1,dr:0},{dc:0,dr:1},{dc:-1,dr:0}]).forEach(({dc,dr})=>{
+    const nx=cx+dc,ny=cy+dr;
+    if(nx>=0&&nx<MAZE_COLS&&ny>=0&&ny<MAZE_ROWS&&mazeGrid[2*ny+1][2*nx+1]===0){
+      mazeGrid[2*cy+1+dr][2*cx+1+dc]=1; carveMaze(nx,ny);
+    }
+  });
+}
+function drawMaze(){
+  const c=document.getElementById('mazeCanvas'); if(!c)return;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#3a2e1e'; ctx.fillRect(0,0,CANVAS_W,CANVAS_H);
+  for(let r=0;r<GRID_H;r++) for(let col=0;col<GRID_W;col++){
+    if(mazeGrid[r][col]===0){
+      const x=OX+col*BW, y=OY+r*BH;
+      if(wallImg.complete&&wallImg.naturalWidth>0) ctx.drawImage(wallImg,x,y,BW,BH);
+      else { ctx.fillStyle='#f5f2d0'; ctx.beginPath(); ctx.roundRect(x+1,y+1,BW-2,BH-2,3); ctx.fill(); }
+    }
+  }
+}
+function cellPx(cx,cy){
+  return {left:CL+OX+(2*cx+1)*BW+Math.floor((BW-PSIZE)/2),
+          top: CT+OY+(2*cy+1)*BH+Math.floor((BH-PSIZE)/2)};
+}
+function positionPlayer(){const p=cellPx(playerCX,playerCY),el=document.getElementById('player');el.style.left=p.left+'px';el.style.top=p.top+'px';}
+function positionExit(){const p=cellPx(MAZE_COLS-1,MAZE_ROWS-1),el=document.getElementById('exitCell');el.style.left=p.left+'px';el.style.top=p.top+'px';}
+function movePlayer(dc,dr){
+  const bx=2*playerCX+1,by=2*playerCY+1;
+  const wx=bx+dc,wy=by+dr;
+  if(wy<0||wy>=GRID_H||wx<0||wx>=GRID_W||mazeGrid[wy][wx]!==1)return;
+  playerCX+=dc; playerCY+=dr; positionPlayer();
+  if(playerCX===MAZE_COLS-1&&playerCY===MAZE_ROWS-1)setTimeout(()=>show('win'),350);
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+document.addEventListener('keydown',e=>{
+  if(!document.getElementById('page-game').classList.contains('active'))return;
+  const m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
+  if(m[e.key]){e.preventDefault();movePlayer(...m[e.key]);}
+});
+</script>
+</body>
+</html>
